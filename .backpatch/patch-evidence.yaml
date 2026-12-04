@@ -1,0 +1,22 @@
+schema: osera-patch-evidence/0.1.0
+producer: moderne
+release: 8.5.100.1-backpatch-00001
+baseline: v8.5.100+backpatch.baseline
+fixes:
+  - cve: CVE-2024-34750
+    upstream_fix_url: https://github.com/apache/tomcat/commit/9fec9a82887853402833a80b584e3762c7423f5f
+    advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2024-34750
+    patch_commit_url: https://github.com/moderne-backpatch-alliance/backpatch-tomcat/compare/d2a0241~1...d03f790
+    basis: adapted
+    artifacts:
+      - org.apache.tomcat.embed:tomcat-embed-core
+      - org.apache.tomcat:tomcat-coyote
+    note: New in this release; ported onto 8.5.100; fixed at 8.5.100.1-backpatch-00001 (backpatch-tomcat@d2a0241..d03f790).
+tests:
+  commit: d03f7905283fca8d65477a82d83941d0e62dc11d
+  command: ant test for org/apache/coyote/http2 (NIO, NIO2; APR off; Ant 1.10.14, Zulu 17); the report decides -Dtest.exclude=**/TestLargeUpload.java
+  runtime: openjdk version 17.0.16 2025-07-15 LTS, Gradle wrapper
+  report: tomcat-embed-core-8.5.100.1-backpatch-00001-tests.zip
+  report_sha256: fed02eb34291461debb498ae2c5e7638d1c601f116ab8bea0fa1c777124e165f
+  result: pass
+  note: "602 tests at the patch commit, 0 of them skipped by the suite, 0 failed, 0 errors. Left out of the run as accepted exceptions: org.apache.coyote.http2.TestLargeUpload#testLargePostRequest[0] (red at the baseline 8.5.100 too (NIO and NIO2): its TLS handshake fails PKIX validation because the test keystore certificate shipped with 8.5.100 has expired; not the CVE-2024-34750 fix's test)."
