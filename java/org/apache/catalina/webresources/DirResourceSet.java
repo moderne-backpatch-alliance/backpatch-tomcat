@@ -363,10 +363,17 @@ public class DirResourceSet extends AbstractFileResourceSet implements WebResour
     private String getLockKey(String path) {
         // Normalize path to ensure that the same key is used for the same path.
         String normalisedPath = RequestUtil.normalize(path);
+        String key;
         if (caseSensitive) {
-            return normalisedPath;
+            key = normalisedPath;
+        } else {
+            key = normalisedPath.toLowerCase(Locale.ENGLISH);
         }
-        return normalisedPath.toLowerCase(Locale.ENGLISH);
+        // Avoid bad locking for directory when getResource might lock without the / but then access the path after adding /
+        if (key.endsWith("/")) {
+            key = key.substring(0, key.length() - 1);
+        }
+        return key;
     }
 
 
