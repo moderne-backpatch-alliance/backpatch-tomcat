@@ -1,6 +1,6 @@
 schema: osera-patch-evidence/0.1.0
 producer: moderne
-release: 8.5.100.1-backpatch-00002
+release: 8.5.100.1-backpatch-00003
 baseline: v8.5.100+backpatch.baseline
 fixes:
   - cve: CVE-2024-34750
@@ -20,12 +20,20 @@ fixes:
     artifacts:
       - org.apache.tomcat.embed:tomcat-embed-core
       - org.apache.tomcat:tomcat-coyote
-    note: New in this release; ported onto 8.5.100; fixed at 8.5.100.1-backpatch-00002 (backpatch-tomcat@05fc3be..494fba6).
+    note: Carried from 8.5.100.1-backpatch-00002; ported onto 8.5.100; fixed at 8.5.100.1-backpatch-00002 (backpatch-tomcat@05fc3be..494fba6).
+  - cve: CVE-2024-50379
+    upstream_fix_url: https://github.com/apache/tomcat/commit/43b507ebac9d268b1ea3d908e296cc6e46795c00
+    advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2024-50379
+    patch_commit_url: https://github.com/moderne-backpatch-alliance/backpatch-tomcat/compare/642aa94~1...7e2a69f
+    basis: adapted
+    artifacts:
+      - org.apache.tomcat.embed:tomcat-embed-core
+    note: New in this release; ported onto 8.5.100; fixed at 8.5.100.1-backpatch-00003 (backpatch-tomcat@642aa94..7e2a69f).
 tests:
-  commit: 494fba66e9774f21f8ec745bd11c570cb2f2aa99
+  commit: 7e2a69f4243cb32b785cd913fcab81c3787e8e06
   command: ant test for org/apache/coyote/http2 plus the fix test classes TestSslKeyUpdate and TestDirResourceSetLocking (NIO, NIO2; APR off; Ant 1.10.14, Zulu 17); the report decides -Dtest.exclude=**/TestLargeUpload.java
   runtime: openjdk version 17.0.16 2025-07-15 LTS, Gradle wrapper
-  report: tomcat-embed-core-8.5.100.1-backpatch-00002-tests.zip
-  report_sha256: f2d450402d6a5b677e80ff8ffcb67fc5e90e6dc40258e4102bafbe272e27481c
+  report: tomcat-embed-core-8.5.100.1-backpatch-00003-tests.zip
+  report_sha256: 2dcffab64609dff2a5fe8312681b2f58708563af84f472a81e6667b2133c0180
   result: pass
-  note: "604 tests at the patch commit, 0 of them skipped by the suite, 0 failed, 0 errors. Left out of the run as accepted exceptions: org.apache.coyote.http2.TestLargeUpload#testLargePostRequest[0] (red at the baseline 8.5.100 too (NIO and NIO2): its TLS handshake fails PKIX validation because the test keystore certificate shipped with 8.5.100 has expired; not the CVE-2024-34750 fix's test)."
+  note: "606 tests at the patch commit, 0 of them skipped by the suite, 0 failed, 0 errors. Left out of the run as accepted exceptions: org.apache.coyote.http2.TestLargeUpload#testLargePostRequest[0] (red at the baseline 8.5.100 too (NIO and NIO2): its TLS handshake fails PKIX validation because the test keystore certificate shipped with 8.5.100 has expired; not the CVE-2024-34750 fix's test)."
