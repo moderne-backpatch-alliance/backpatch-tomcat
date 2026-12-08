@@ -203,7 +203,7 @@ public class Connector extends LifecycleMBeanBase {
      */
     protected int maxParameterCount = 10000;
 
-    private int maxPartCount = 10;
+    private int maxPartCount = 50;
 
     /**
      * Maximum size of a POST which will be automatically parsed by the container. 2 MiB by default.
