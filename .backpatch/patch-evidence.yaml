@@ -1,6 +1,6 @@
 schema: osera-patch-evidence/0.1.0
 producer: moderne
-release: 8.5.100.1-backpatch-00029
+release: 8.5.100.1-backpatch-00030
 baseline: v8.5.100+backpatch.baseline
 fixes:
   - cve: CVE-2024-34750
@@ -247,12 +247,20 @@ fixes:
     basis: adapted
     artifacts:
       - org.apache.tomcat.embed:tomcat-embed-core
-    note: New in this release; ported onto 8.5.100; fixed at 8.5.100.1-backpatch-00029 (backpatch-tomcat@926f2b4).
+    note: Carried from 8.5.100.1-backpatch-00029; ported onto 8.5.100; fixed at 8.5.100.1-backpatch-00029 (backpatch-tomcat@926f2b4).
+  - cve: CVE-2026-55956
+    upstream_fix_url: https://github.com/apache/tomcat/commit/a0374c450970760efafbd8806a1db278830ba7bd
+    advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2026-55956
+    patch_commit_url: https://github.com/moderne-backpatch-alliance/backpatch-tomcat/commit/bed6566
+    basis: backport
+    artifacts:
+      - org.apache.tomcat.embed:tomcat-embed-core
+    note: New in this release; ported onto 8.5.100; fixed at 8.5.100.1-backpatch-00030 (backpatch-tomcat@bed6566).
 tests:
-  commit: 926f2b44d8639bcecaf992756670e2654f3300d8
+  commit: bed65660315d19a61f3fda75386304616e440a79
   command: ant test for org/apache/coyote/http2 and org/apache/catalina/authenticator plus the fix test classes TestSslKeyUpdate, TestDirResourceSetLocking, TestDefaultServletPartialPutTempFile, TestRewriteValve, TestApplicationContextStripPathParams, TestRequestMaxPartCount, TestDirResourceSetMount, TestJarResourceSetMount, TestHttp2InitialSettingsNotAcked, TestSecurity2025Http2, TestLogUtil, TestFormatterEscaping, TestRequestPartCleanup, TestSsl, TestHttp11InputBuffer, TestChunkedInputFilter, TestChunkExtension, TestLoadBalancerDrainingValve, TestWebdavServlet, TestWebdavBoundedByteArrayOutputStream, TestHttp2Section_8_2, TestHttp2Section_4_3, TestStreamProcessor, TestWebSocketFrameClient, TestLockoutRealm, TestLockoutRealmCaseInsensitive, TestConstantTime, TestAbstractAjpProcessor, TestRealmBase, TestWebXml, TestJNDIRealmBindAsUser and the CGI servlet tests TestCGIServlet* (NIO, NIO2; APR off; Ant 1.10.14, Zulu 17); the report decides -Dtest.exclude=**/TestLargeUpload.java
   runtime: openjdk version 17.0.16 2025-07-15 LTS, Gradle wrapper
-  report: tomcat-embed-core-8.5.100.1-backpatch-00029-tests.zip
-  report_sha256: 4c584e814489dc61e4ab98043bdb658ddf3f633e63ae693e752ffa7c203d8d3f
+  report: tomcat-embed-core-8.5.100.1-backpatch-00030-tests.zip
+  report_sha256: a8967023597dd2dceba9b61981d47ba4bf0da2a047dda1c75342806e4ab533c7
   result: pass
-  note: "9092 tests at the patch commit, 0 of them skipped by the suite, 0 failed, 0 errors. Left out of the run as accepted exceptions: org.apache.coyote.http2.TestLargeUpload#testLargePostRequest[0] (red at the baseline 8.5.100 too (NIO and NIO2): its TLS handshake fails PKIX validation because the test keystore certificate shipped with 8.5.100 has expired; not the CVE-2024-34750 fix's test)."
+  note: "9094 tests at the patch commit, 0 of them skipped by the suite, 0 failed, 0 errors. Left out of the run as accepted exceptions: org.apache.coyote.http2.TestLargeUpload#testLargePostRequest[0] (red at the baseline 8.5.100 too (NIO and NIO2): its TLS handshake fails PKIX validation because the test keystore certificate shipped with 8.5.100 has expired; not the CVE-2024-34750 fix's test)."
