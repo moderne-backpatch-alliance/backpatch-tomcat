@@ -16,6 +16,7 @@
  */
 package org.apache.tomcat.websocket;
 
+import java.io.IOException;
 import java.net.URI;
 import java.util.Collections;
 import java.util.List;
@@ -23,6 +24,12 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import javax.servlet.ServletException;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 
 import javax.websocket.ClientEndpointConfig;
 import javax.websocket.ClientEndpointConfig.Configurator;
@@ -35,8 +42,11 @@ import org.junit.Test;
 
 import org.apache.catalina.Context;
 import org.apache.catalina.authenticator.AuthenticatorBase;
+import org.apache.catalina.connector.Request;
+import org.apache.catalina.connector.Response;
 import org.apache.catalina.servlets.DefaultServlet;
 import org.apache.catalina.startup.Tomcat;
+import org.apache.catalina.valves.ValveBase;
 import org.apache.tomcat.util.descriptor.web.LoginConfig;
 import org.apache.tomcat.util.descriptor.web.SecurityCollection;
 import org.apache.tomcat.util.descriptor.web.SecurityConstraint;
@@ -219,5 +229,82 @@ public class TestWebSocketFrameClient extends WebSocketBaseTest {
         clientEndpointConfig.getUserProperties().put(Constants.WS_AUTHENTICATION_PASSWORD, PWD);
 
         echoTester(URI_PROTECTED, clientEndpointConfig);
+    }
+
+    @Test
+    public void testRedirectAfterBasicAuthenticationDropsAuthorizationHeader() throws Exception {
+
+        Tomcat tomcat = getTomcatInstance();
+        Context ctx = tomcat.addContext(URI_PROTECTED, null);
+        Tomcat.addServlet(ctx, "redirect", new RedirectServlet());
+        ctx.addServletMappingDecoded("/", "redirect");
+
+        SecurityCollection collection = new SecurityCollection();
+        collection.addPatternDecoded("/*");
+
+        tomcat.addUser(USER, PWD);
+        tomcat.addRole(USER, ROLE);
+
+        SecurityConstraint sc = new SecurityConstraint();
+        sc.addAuthRole(ROLE);
+        sc.addCollection(collection);
+        ctx.addConstraint(sc);
+
+        LoginConfig lc = new LoginConfig();
+        lc.setAuthMethod("BASIC");
+        ctx.setLoginConfig(lc);
+
+        AuthenticatorBase basicAuthenticator = new org.apache.catalina.authenticator.BasicAuthenticator();
+        ctx.getPipeline().addValve(basicAuthenticator);
+
+        Context ctx2 = tomcat.addContext(RedirectServlet.TARGET, null);
+        ctx2.addApplicationListener(TesterEchoServer.Config.class.getName());
+        Tomcat.addServlet(ctx2, "default", new DefaultServlet());
+        ctx2.addServletMappingDecoded("/", "default");
+        AuthorizationRecordingValve recorder = new AuthorizationRecordingValve();
+        ctx2.getPipeline().addValve(recorder);
+
+        tomcat.start();
+
+        ClientEndpointConfig clientEndpointConfig = ClientEndpointConfig.Builder.create().build();
+        clientEndpointConfig.getUserProperties().put(Constants.WS_AUTHENTICATION_USER_NAME, USER);
+        clientEndpointConfig.getUserProperties().put(Constants.WS_AUTHENTICATION_PASSWORD, PWD);
+
+        echoTester(URI_PROTECTED + "/", clientEndpointConfig);
+
+        Assert.assertTrue(recorder.invoked);
+        Assert.assertNull(recorder.authorization.get());
+    }
+
+
+    private static class RedirectServlet extends HttpServlet {
+
+        private static final long serialVersionUID = 1L;
+
+        static final String TARGET = "/bar";
+
+        @Override
+        protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+            resp.setStatus(HttpServletResponse.SC_FOUND);
+            resp.setHeader("Location", "ws://localhost:" + req.getLocalPort() + TARGET + "/");
+        }
+    }
+
+
+    private static class AuthorizationRecordingValve extends ValveBase {
+
+        private final AtomicReference<String> authorization = new AtomicReference<>();
+        private volatile boolean invoked;
+
+        AuthorizationRecordingValve() {
+            super(true);
+        }
+
+        @Override
+        public void invoke(Request request, Response response) throws IOException, ServletException {
+            invoked = true;
+            authorization.compareAndSet(null, request.getHeader("Authorization"));
+            getNext().invoke(request, response);
+        }
     }
 }
