@@ -406,11 +406,15 @@ public class ChunkedInputFilter implements InputFilter, ApplicationBufferHandler
             byte chr = readChunk.get(readChunk.position());
 
             if (extensionState != null) {
-                extensionState = ChunkExtension.parse(chr, extensionState);
+                try {
+                    extensionState = ChunkExtension.parse(chr, extensionState);
+                } catch (IOException ioe) {
+                    throwBadRequestException(sm.getString("chunkedInputFilter.invalidHeader"));
+                }
                 if (extensionState == State.CR) {
+                    extensionState = null;
                     parseCRLF(false);
                     eol = true;
-                    extensionState = null;
                 } else {
                     // Check the size
                     extensionSize++;
