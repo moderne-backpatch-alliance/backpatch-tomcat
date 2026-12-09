@@ -180,6 +180,18 @@ public class TestDigestAuthenticator extends TomcatBaseTest {
                 NC1, NC1, CNONCE, QOP, true, false);
     }
 
+    @Test
+    public void testValidUserNullPassword() throws Exception {
+        doTest(USER, "null", CONTEXT_PATH + URI, false, true, REALM, true, true,
+                NC1, NC2, CNONCE, QOP, false, false);
+    }
+
+    @Test
+    public void testInvalidUserNullPassword() throws Exception {
+        doTest("invalid", "null", CONTEXT_PATH + URI, false, true, REALM, true, true,
+                NC1, NC2, CNONCE, QOP, false, false);
+    }
+
     public void doTest(String user, String pwd, String uri, boolean breakUri,
             boolean validateUri, String realm, boolean useServerNonce,
             boolean useServerOpaque, String nc1, String nc2, String cnonce,
