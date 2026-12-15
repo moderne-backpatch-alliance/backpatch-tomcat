@@ -355,11 +355,15 @@ public class ChunkedInputFilter implements InputFilter {
             }
 
             if (extensionState != null) {
-                extensionState = ChunkExtension.parse(buf[pos], extensionState);
+                try {
+                    extensionState = ChunkExtension.parse(buf[pos], extensionState);
+                } catch (IOException ioe) {
+                    throwIOException(sm.getString("chunkedInputFilter.invalidHeader"));
+                }
                 if (extensionState == State.CR) {
+                    extensionState = null;
                     parseCRLF(false);
                     eol = true;
-                    extensionState = null;
                 } else {
                     // Check the size
                     extensionSize++;
