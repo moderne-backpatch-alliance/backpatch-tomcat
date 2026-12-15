@@ -1342,6 +1342,11 @@ public abstract class AbstractHttp11Processor<S> extends AbstractProcessor<S> {
             http09 = true;
             http11 = false;
             keepAlive = false;
+            if (!request.method().equals("GET")) {
+                // Send 400, GET is the only allowed method for HTTP/0.9
+                response.setStatus(400);
+                setErrorState(ErrorState.CLOSE_CLEAN, null);
+            }
         } else {
             // Unsupported protocol
             http09 = false;

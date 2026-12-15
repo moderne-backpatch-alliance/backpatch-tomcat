@@ -695,6 +695,21 @@ public class TestInternalInputBuffer extends TomcatBaseTest {
 
 
     @Test
+    public void testInvalidHttp09Method() {
+
+        String[] request = new String[1];
+        request[0] = "POST /test" + CRLF;
+
+        InvalidClient client = new InvalidClient(request);
+
+        client.doRequest();
+        // An HTTP/0.9 response has no status line and an error skips the
+        // adapter here, so a refused request gets an empty response
+        Assert.assertNull(client.getResponseLine(), client.getResponseLine());
+    }
+
+
+    @Test
     public void testInvalidEndOfRequestLine01() {
 
         String[] request = new String[1];
