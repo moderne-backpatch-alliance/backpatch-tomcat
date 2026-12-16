@@ -51,6 +51,7 @@ import org.apache.tomcat.util.net.AbstractEndpoint.Handler.SocketState;
 import org.apache.tomcat.util.net.SSLSupport;
 import org.apache.tomcat.util.net.SocketStatus;
 import org.apache.tomcat.util.res.StringManager;
+import org.apache.tomcat.util.security.ConstantTime;
 
 /**
  * Base class for AJP Processor implementations.
@@ -993,7 +994,7 @@ public abstract class AbstractAjpProcessor<S> extends AbstractProcessor<S> {
                 requestHeaderMessage.getBytes(tmpMB);
                 if (secret != null && secret.length() > 0) {
                     secretPresentInRequest = true;
-                    if (!tmpMB.equals(secret)) {
+                    if (!ConstantTime.equals(tmpMB.getByteChunk(), secret)) {
                         response.setStatus(403);
                         setErrorState(ErrorState.CLOSE_CLEAN, null);
                     }
