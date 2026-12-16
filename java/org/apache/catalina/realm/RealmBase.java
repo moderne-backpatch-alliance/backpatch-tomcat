@@ -1320,13 +1320,20 @@ public abstract class RealmBase extends LifecycleMBeanBase implements GSSRealm {
             }
         }
 
+        String password = getPassword(username);
+
+        // Short-cut null password case
+        if (password == null) {
+            return null;
+        }
+
         if (hasMessageDigest()) {
             // Use pre-generated digest
-            return getPassword(username);
+            return password;
         }
 
         String digestValue = username + ":" + realmName + ":"
-            + getPassword(username);
+            + password;
 
         byte[] valueBytes = null;
         try {
