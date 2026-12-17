@@ -896,7 +896,7 @@ public abstract class RealmBase extends LifecycleMBeanBase implements GSSRealm {
 
                 boolean matched = false;
                 for (String pattern : patterns) {
-                    if (pattern.equals("/")) {
+                    if (pattern.equals("/") && securityCollection.findMethod(method)) {
                         matched = true;
                         break;
                     }
