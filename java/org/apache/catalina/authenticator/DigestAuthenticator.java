@@ -716,7 +716,7 @@ public class DigestAuthenticator extends AuthenticatorBase {
 
     }
 
-    private static class NonceInfo {
+    static class NonceInfo {
         private final long timestamp;
         private final boolean seen[];
         private final int offset;
@@ -738,8 +738,8 @@ public class DigestAuthenticator extends AuthenticatorBase {
                 return false;
             } else {
                 seen[checkIndex] = true;
-                seen[count % seen.length] = false;
                 count++;
+                seen[count % seen.length] = false;
                 return true;
             }
         }
