@@ -152,6 +152,13 @@ public class FormAuthenticator
                                 HttpServletResponse response,
                                 LoginConfig config)
         throws IOException {
+        return doAuthenticateExtended(request, response, config).getAuthenticated();
+    }
+
+
+    @Override
+    protected AuthenticationResult doAuthenticateExtended(Request request, HttpServletResponse response,
+            LoginConfig config) throws IOException {
 
         // References to objects we will need later
         Session session = null;
@@ -173,7 +180,7 @@ public class FormAuthenticator
                 if (principal != null) {
                     register(request, response, principal, HttpServletRequest.FORM_AUTH, username, password);
                     if (!matchRequest(request)) {
-                        return true;
+                        return AuthenticationResult.PASSED;
                     }
                 }
                 if (log.isDebugEnabled()) {
@@ -189,24 +196,24 @@ public class FormAuthenticator
             if (log.isDebugEnabled()) {
                 log.debug("Restore request from session '" + session.getIdInternal() + "'");
             }
-            if (restoreRequest(request, session)) {
+            AuthenticationResult result = restoreRequest(request, session);
+            if (result.getAuthenticated()) {
                 if (log.isDebugEnabled()) {
                     log.debug("Proceed to restored request");
                 }
-                return true;
             } else {
                 if (log.isDebugEnabled()) {
                     log.debug("Restore of original request failed");
                 }
                 response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-                return false;
             }
+            return result;
         }
 
         // This check has to be after the previous check for a matching request
         // because that matching request may also include a cached Principal.
         if (checkForCachedAuthentication(request, response, true)) {
-            return true;
+            return AuthenticationResult.PASSED;
         }
 
         // Acquire references to objects we will need to evaluate
@@ -229,7 +236,7 @@ public class FormAuthenticator
                     location.append(request.getQueryString());
                 }
                 response.sendRedirect(response.encodeRedirectURL(location.toString()));
-                return false;
+                return AuthenticationResult.FAILED;
             }
 
             session = request.getSessionInternal(true);
@@ -241,10 +248,10 @@ public class FormAuthenticator
             } catch (IOException ioe) {
                 log.debug("Request body too big to save during authentication");
                 response.sendError(HttpServletResponse.SC_FORBIDDEN, sm.getString("authenticator.requestBodyTooBig"));
-                return false;
+                return AuthenticationResult.FAILED;
             }
             forwardToLoginPage(request, response, config);
-            return false;
+            return AuthenticationResult.FAILED;
         }
 
         // Yes -- Acknowledge the request, validate the specified credentials
@@ -262,7 +269,7 @@ public class FormAuthenticator
         principal = realm.authenticate(username, password);
         if (principal == null) {
             forwardToErrorPage(request, response, config);
-            return false;
+            return AuthenticationResult.FAILED;
         }
 
         if (log.isDebugEnabled()) {
@@ -298,7 +305,7 @@ public class FormAuthenticator
                 request.getSessionInternal(true).setNote(Constants.FORM_REQUEST_NOTE, saved);
                 response.sendRedirect(response.encodeRedirectURL(uri));
             }
-            return false;
+            return AuthenticationResult.FAILED;
         }
 
         register(request, response, principal, HttpServletRequest.FORM_AUTH, username, password);
@@ -326,7 +333,7 @@ public class FormAuthenticator
         } else {
             response.sendRedirect(response.encodeRedirectURL(requestURI));
         }
-        return false;
+        return AuthenticationResult.FAILED;
     }
 
 
@@ -548,15 +555,15 @@ public class FormAuthenticator
     /**
      * Restore the original request from information stored in our session.
      * If the original request is no longer present (because the session
-     * timed out), return <code>false</code>; otherwise, return
-     * <code>true</code>.
+     * timed out), it will be treated as a failure to restore the request.
      *
      * @param request The request to be restored
      * @param session The session containing the saved information
-     * @return <code>true</code> if the request was successfully restored
+     * @return the status of the FORM authentication process based on whether
+     *         the original request could be restored
      * @throws IOException if an IO error occurred during the process
      */
-    protected boolean restoreRequest(Request request, Session session)
+    protected AuthenticationResult restoreRequest(Request request, Session session)
             throws IOException {
 
         // Retrieve and remove the SavedRequest object from our session
@@ -564,7 +571,7 @@ public class FormAuthenticator
         session.removeNote(Constants.FORM_REQUEST_NOTE);
         session.removeNote(Constants.SESSION_ID_NOTE);
         if (saved == null) {
-            return false;
+            return AuthenticationResult.FAILED;
         }
 
         // Swallow any request body since we will be replacing it
@@ -631,6 +638,7 @@ public class FormAuthenticator
             request.getCoyoteRequest().setContentType(contentType);
         }
 
+        boolean methodChanged = !request.getCoyoteRequest().method().toString().equals(method);
         request.getCoyoteRequest().method().setString(method);
         // The method, URI, queryString and protocol are normally stored as
         // bytes in the HttpInputBuffer and converted lazily to String. At this
@@ -645,7 +653,11 @@ public class FormAuthenticator
         request.getQueryString();
         request.getProtocol();
 
-        return true;
+        if (methodChanged) {
+            return AuthenticationResult.PASSED_CONSTRAINTS_NEED_REFRESH;
+        } else {
+            return AuthenticationResult.PASSED;
+        }
     }
 
 
